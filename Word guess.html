@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Genetic Algorithm - Evolve a Phrase</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f5f0e8;
+      color: #2c2c2c;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.4rem;
+      font-weight: 400;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+    }
+
+    .tagline {
+      color: #7a7264;
+      font-size: 0.95rem;
+      margin-bottom: 36px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ---- Cards ---- */
+    .card {
+      background: #fff;
+      border: 1px solid #e0dbd2;
+      border-radius: 10px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #9a9084;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 14px;
+    }
+
+    /* ---- Phrase display ---- */
+    .phrase-display {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .phrase-box {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid #e8e3da;
+      background: #faf8f4;
+    }
+
+    .phrase-box.best {
+      border-color: #b5ddc8;
+      background: #f2faf6;
+    }
+
+    .phrase-box .lbl {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #a09888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .phrase-box.best .lbl {
+      color: #5a9e7e;
+    }
+
+    .phrase {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #2c2c2c;
+      word-break: break-all;
+    }
+
+    .phrase .match {
+      color: #2a7d5f;
+      font-weight: 600;
+    }
+
+    .phrase .miss {
+      color: #c4b8a8;
+    }
+
+    /* ---- Stats row ---- */
+    .stats-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .mini-stat {
+      flex: 1;
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 6px;
+      background: #faf8f4;
+      border: 1px solid #e8e3da;
+    }
+
+    .mini-stat .lbl {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: #a09888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mini-stat .val {
+      display: block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #5e6e9a;
+      margin-top: 2px;
+    }
+
+    /* ---- Population list ---- */
+    .pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pop-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: #faf8f4;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .pop-rank {
+      font-size: 0.7rem;
+      color: #a09888;
+      width: 22px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .pop-text {
+      letter-spacing: 1.5px;
+      color: #2c2c2c;
+      flex: 1;
+    }
+
+    .pop-text .match { color: #2a7d5f; font-weight: 600; }
+    .pop-text .miss { color: #c4b8a8; }
+
+    .pop-score {
+      font-size: 0.7rem;
+      color: #7a7264;
+      flex-shrink: 0;
+    }
+
+    /* ---- Controls ---- */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .input-row label {
+      font-size: 0.85rem;
+      color: #7a7264;
+    }
+
+    .input-row input {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.9rem;
+      width: 180px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1.5px solid #d4cfc5;
+      background: #fff;
+      color: #2c2c2c;
+    }
+
+    .input-row input:focus {
+      outline: none;
+      border-color: #2a7d5f;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 9px 20px;
+      border-radius: 6px;
+      border: 1.5px solid #d4cfc5;
+      background: #fff;
+      color: #3d3832;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+
+    button:hover {
+      background: #f0ece4;
+    }
+
+    button.go {
+      background: #2a7d5f;
+      color: #fff;
+      border-color: #2a7d5f;
+    }
+
+    button.go:hover {
+      background: #236b50;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: #faf8f4;
+      border: 1px solid #e8e3da;
+      color: #7a7264;
+    }
+
+    .status.found {
+      background: #e7f5ee;
+      border-color: #b5ddc8;
+      color: #23694c;
+    }
+
+    /* ---- Steps ---- */
+    .steps {
+      list-style: none;
+      counter-reset: s;
+    }
+
+    .steps li {
+      counter-increment: s;
+      position: relative;
+      padding-left: 32px;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #5c5549;
+    }
+
+    .steps li::before {
+      content: counter(s);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid #c0b9ad;
+      color: #8a8278;
+      font-weight: 600;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .steps li strong {
+      color: #2c2c2c;
+      font-weight: 600;
+    }
+
+    /* ---- Log ---- */
+    .log-box {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: #8a8278;
+      background: #faf8f4;
+      border: 1px solid #e8e3da;
+      border-radius: 8px;
+      padding: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+      line-height: 1.9;
+    }
+
+    .log-box .g { color: #5e6e9a; }
+    .log-box .b { color: #2a7d5f; }
+    .log-box .t { color: #c0564a; }
+    .log-box .ok { color: #2a7d5f; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+
+    <h1>Evolve a Phrase</h1>
+    <p class="tagline">A genetic algorithm breeds random letters until they spell out a target phrase.</p>
+
+    <div class="layout">
+
+      <!-- LEFT COLUMN -->
+      <div class="left">
+
+        <!-- Target & Best -->
+        <div class="card">
+          <h2>Target vs Best Match</h2>
+          <div class="phrase-display">
+            <div class="phrase-box">
+              <div class="lbl">Target</div>
+              <div class="phrase" id="dTarget">HELLO WORLD</div>
+            </div>
+            <div class="phrase-box best">
+              <div class="lbl">Best Guess</div>
+              <div class="phrase" id="dBest">???????????</div>
+            </div>
+          </div>
+          <div class="stats-row">
+            <div class="mini-stat"><span class="lbl">Generation</span><span class="val" id="dGen">0</span></div>
+            <div class="mini-stat"><span class="lbl">Fitness</span><span class="val" id="dFit">0%</span></div>
+            <div class="mini-stat"><span class="lbl">Population</span><span class="val" id="dPop">50</span></div>
+          </div>
+        </div>
+
+        <!-- Population sample -->
+        <div class="card">
+          <h2>Top 10 guesses this generation</h2>
+          <div class="pop-list" id="popList"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="card">
+          <div class="input-row">
+            <label for="targetInput">Target phrase:</label>
+            <input type="text" id="targetInput" value="HELLO WORLD" maxlength="30">
+            <button onclick="applyTarget()">Set</button>
+          </div>
+          <div class="btn-row">
+            <button class="go" id="startBtn" onclick="toggleRun()">Start</button>
+            <button onclick="stepOnce()">Step once</button>
+            <button onclick="resetAll()">Reset</button>
+          </div>
+          <div class="status" id="status">Press Start or Step once to begin.</div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="right">
+
+        <div class="card">
+          <h2>How it works</h2>
+          <ol class="steps">
+            <li><strong>Create 50 random strings</strong> of the same length as the target phrase. Each string is a "guess."</li>
+            <li><strong>Score each guess</strong> by counting how many letters match the target in the correct position.</li>
+            <li><strong>Selection:</strong> the best-scoring guesses survive and become parents.</li>
+            <li><strong>Crossover:</strong> two parents swap halves of their strings to make a child.</li>
+            <li><strong>Mutation:</strong> some letters in the child randomly change to keep variety in the population.</li>
+            <li><strong>Repeat</strong> until one guess perfectly matches the target!</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h2>Evolution log</h2>
+          <div class="log-box" id="log">Waiting to start...</div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    //  GENETIC ALGORITHM: EVOLVE A PHRASE
+    //
+    //  The goal: start with random strings of letters
+    //  and evolve them until one matches a target phrase.
+    //
+    //  Each "individual" is a string of characters.
+    //  Fitness = how many characters are correct.
+    // ============================================
+
+    // ---- Settings ----
+    const POP_SIZE = 50;        // number of guesses per generation
+    const MUTATION_RATE = 0.05; // chance each letter mutates (5%)
+    const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // allowed characters
+
+    let target = 'HELLO WORLD';
+    let population = [];
+    let generation = 0;
+    let solved = false;
+    let running = false;
+    let timerId = null;
+
+    // ============================================
+    //  STEP 1: CREATE A RANDOM INDIVIDUAL
+    //  Just a string of random letters, same length
+    //  as the target.
+    // ============================================
+    function randomString(length) {
+      let s = '';
+      for (let i = 0; i < length; i++) {
+        s += CHARS[Math.floor(Math.random() * CHARS.length)];
+      }
+      return s;
+    }
+
+    function createPopulation() {
+      population = [];
+      for (let i = 0; i < POP_SIZE; i++) {
+        population.push({ text: randomString(target.length) });
+      }
+    }
+
+    // ============================================
+    //  STEP 2: FITNESS FUNCTION
+    //  Count how many letters match the target
+    //  in the correct position.
+    // ============================================
+    function calcFitness(individual) {
+      let score = 0;
+      for (let i = 0; i < target.length; i++) {
+        if (individual.text[i] === target[i]) score++;
+      }
+      return score;
+    }
+
+    // ============================================
+    //  STEP 3: SELECTION
+    //  Score everyone, sort best to worst,
+    //  keep the top half as parents.
+    // ============================================
+    function selection() {
+      population.forEach(ind => {
+        ind.fitness = calcFitness(ind);
+      });
+      population.sort((a, b) => b.fitness - a.fitness);
+      return population.slice(0, Math.floor(POP_SIZE / 2));
+    }
+
+    // ============================================
+    //  STEP 4: CROSSOVER
+    //  Pick a random split point. Child gets the
+    //  first half from parent1 and second half
+    //  from parent2.
+    // ============================================
+    function crossover(parent1, parent2) {
+      const split = Math.floor(Math.random() * target.length);
+      const childText = parent1.text.slice(0, split) + parent2.text.slice(split);
+      return { text: childText };
+    }
+
+    // ============================================
+    //  STEP 5: MUTATION
+    //  Each letter has a small chance of being
+    //  replaced with a random letter.
+    // ============================================
+    function mutate(individual) {
+      let chars = individual.text.split('');
+      for (let i = 0; i < chars.length; i++) {
+        if (Math.random() < MUTATION_RATE) {
+          chars[i] = CHARS[Math.floor(Math.random() * CHARS.length)];
+        }
+      }
+      individual.text = chars.join('');
+      return individual;
+    }
+
+    // ============================================
+    //  RUN ONE GENERATION
+    // ============================================
+    function runGeneration() {
+      if (solved) return;
+      generation++;
+
+      // Selection
+      const parents = selection();
+      const best = parents[0];
+
+      // Check if we found it
+      if (best.fitness === target.length) {
+        solved = true;
+        running = false;
+        clearInterval(timerId);
+        document.getElementById('startBtn').textContent = 'Start';
+        document.getElementById('startBtn').classList.add('go');
+        document.getElementById('status').textContent =
+          'Solved in generation ' + generation + '!';
+        document.getElementById('status').classList.add('found');
+        logEntry(generation, best, true);
+        updateDisplay(best);
+        updatePopList();
+        return;
+      }
+
+      // Build next generation
+      const nextPop = [];
+
+      // Elitism: keep the #1 unchanged
+      nextPop.push({ text: best.text });
+
+      // Fill the rest with crossover + mutation
+      while (nextPop.length < POP_SIZE) {
+        const p1 = parents[Math.floor(Math.random() * parents.length)];
+        const p2 = parents[Math.floor(Math.random() * parents.length)];
+        let child = crossover(p1, p2);
+        child = mutate(child);
+        nextPop.push(child);
+      }
+
+      population = nextPop;
+
+      logEntry(generation, best, false);
+      updateDisplay(best);
+      updatePopList();
+    }
+
+    // ============================================
+    //  UI UPDATES
+    // ============================================
+
+    // Color-code letters: green if correct, grey if wrong
+    function colorize(text) {
+      let html = '';
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === target[i]) {
+          html += '<span class="match">' + text[i] + '</span>';
+        } else {
+          html += '<span class="miss">' + text[i] + '</span>';
+        }
+      }
+      return html;
+    }
+
+    function updateDisplay(best) {
+      document.getElementById('dTarget').textContent = target;
+      document.getElementById('dBest').innerHTML = colorize(best.text);
+      document.getElementById('dGen').textContent = generation;
+      const pct = Math.round((best.fitness / target.length) * 100);
+      document.getElementById('dFit').textContent = pct + '%';
+      document.getElementById('dPop').textContent = POP_SIZE;
+
+      if (!solved) {
+        const wrong = target.length - best.fitness;
+        document.getElementById('status').textContent =
+          wrong + ' letter' + (wrong !== 1 ? 's' : '') + ' still wrong';
+        document.getElementById('status').classList.remove('found');
+      }
+    }
+
+    function updatePopList() {
+      const el = document.getElementById('popList');
+      // Score and sort current population
+      population.forEach(ind => { ind.fitness = calcFitness(ind); });
+      const sorted = [...population].sort((a, b) => b.fitness - a.fitness);
+      const top10 = sorted.slice(0, 10);
+
+      el.innerHTML = top10.map((ind, i) => {
+        const pct = Math.round((ind.fitness / target.length) * 100);
+        return '<div class="pop-row">'
+          + '<span class="pop-rank">' + (i + 1) + '.</span>'
+          + '<span class="pop-text">' + colorize(ind.text) + '</span>'
+          + '<span class="pop-score">' + pct + '%</span>'
+          + '</div>';
+      }).join('');
+    }
+
+    function logEntry(gen, best, found) {
+      const el = document.getElementById('log');
+      const pct = Math.round((best.fitness / target.length) * 100);
+      if (found) {
+        el.innerHTML =
+          '<span class="g">Gen ' + gen + '</span> '
+          + '<span class="b">' + best.text + '</span> '
+          + '<span class="ok">SOLVED!</span>\n'
+          + el.innerHTML;
+      } else {
+        el.innerHTML =
+          '<span class="g">Gen ' + gen + '</span> '
+          + '<span class="b">' + best.text + '</span> '
+          + '<span class="t">' + pct + '% match</span>\n'
+          + el.innerHTML;
+      }
+    }
+
+    // ============================================
+    //  CONTROLS
+    // ============================================
+    function toggleRun() {
+      if (solved) return;
+      running = !running;
+      const btn = document.getElementById('startBtn');
+      btn.textContent = running ? 'Pause' : 'Start';
+
+      if (running) {
+        btn.classList.remove('go');
+        if (population.length === 0) createPopulation();
+        timerId = setInterval(runGeneration, 120);
+      } else {
+        btn.classList.add('go');
+        clearInterval(timerId);
+      }
+    }
+
+    function stepOnce() {
+      if (solved) return;
+      if (population.length === 0) createPopulation();
+      running = false;
+      clearInterval(timerId);
+      document.getElementById('startBtn').textContent = 'Start';
+      document.getElementById('startBtn').classList.add('go');
+      runGeneration();
+    }
+
+    function resetAll() {
+      running = false;
+      solved = false;
+      clearInterval(timerId);
+      generation = 0;
+
+      document.getElementById('startBtn').textContent = 'Start';
+      document.getElementById('startBtn').classList.add('go');
+      document.getElementById('status').textContent = 'Press Start or Step once to begin.';
+      document.getElementById('status').classList.remove('found');
+      document.getElementById('dBest').textContent = '?'.repeat(target.length);
+      document.getElementById('dGen').textContent = '0';
+      document.getElementById('dFit').textContent = '0%';
+      document.getElementById('log').innerHTML = 'Waiting to start...';
+      document.getElementById('popList').innerHTML = '';
+
+      createPopulation();
+    }
+
+    function applyTarget() {
+      const v = document.getElementById('targetInput').value.toUpperCase().replace(/[^A-Z ]/g, '');
+      if (v.length > 0) {
+        target = v;
+        document.getElementById('targetInput').value = target;
+        resetAll();
+      }
+    }
+
+    // ---- Start ----
+    createPopulation();
+  </script>
+</body>
+</html>
